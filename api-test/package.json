@@ -1,0 +1,15 @@
+{
+  "name": "uchinoko-hiroba-api-test",
+  "private": true,
+  "type": "module",
+  "description": "docs/openapi.yaml とコード・実際のレスポンスを突き合わせるチェック",
+  "scripts": {
+    "check:endpoints": "node check-endpoints.mjs",
+    "test": "node --test --test-concurrency=1 openapi.test.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "yaml": "^2.9.1"
+  }
+}
