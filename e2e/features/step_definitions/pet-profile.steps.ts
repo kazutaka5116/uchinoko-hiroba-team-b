@@ -53,10 +53,13 @@ Given(
   },
 )
 
-step<[string]>(['ペット {string} のプロフィールを開く', 'ペット {string} のプロフィールを開いている'], async function (name) {
-  await this.open(`/pets/${await this.petId(name)}`)
-  await expect(this.page.getByText('読み込み中…')).toHaveCount(0)
-})
+step<[string]>(
+  ['ペット {string} のプロフィールを開く', 'ペット {string} のプロフィールを開いている'],
+  async function (name) {
+    await this.open(`/pets/${await this.petId(name)}`)
+    await expect(this.page.getByText('読み込み中…')).toHaveCount(0)
+  },
+)
 
 Then('誕生日に {string} と表示されている', async function (this: HirobaWorld, text: string) {
   const line = this.page.locator('.profile-info p').filter({ hasText: '誕生日：' })
