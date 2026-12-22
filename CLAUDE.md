@@ -76,3 +76,7 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 
 - API 仕様書は `docs/openapi.yaml`。正はコードで、仕様書はコードから作った読むための資料。
 - API を変えたら、仕様書もコードから作り直す。
+
+## CI
+
+- CI は `.github/workflows/ci.yml`。手元と同じ `./check.sh` と E2E を回し、main に入ると AWS にデプロイする。
