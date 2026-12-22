@@ -53,3 +53,8 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 - `auth.tsx`：`AuthProvider` / `useAuth`。起動時に `/api/auth/me` でログイン状態を確認する。
 - `App.tsx`：ルーティング。ログイン必須の画面は `RequireLogin` の下に置く（未ログインなら `/login` へ）。
 - 開発時は Vite が `/api` をバックエンドへプロキシするので、ブラウザからは同一オリジンに見える（転送先は環境変数 `API_URL` で変更可）。
+
+## API 仕様書
+
+- API 仕様書は `docs/openapi.yaml`。正はコードで、仕様書はコードから作った読むための資料。
+- API を変えたら、コードから作り直して `npx @redocly/cli lint docs/openapi.yaml` を通す。
