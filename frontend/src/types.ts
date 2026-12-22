@@ -65,6 +65,13 @@ export interface Comment {
   mine: boolean
 }
 
+/** お誕生日のお知らせ 1 件（GET /api/me/birthdays） */
+export interface BirthdayNotice {
+  petId: number
+  name: string
+  avatarUrl: string | null
+}
+
 export interface PetInput {
   name: string
   species: Species

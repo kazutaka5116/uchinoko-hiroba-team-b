@@ -53,6 +53,8 @@ tags:
     description: 投稿へのコメント
   - name: 画像
     description: アップロードされた画像の配信
+  - name: お誕生日
+    description: お誕生日のお知らせ
   - name: テスト用
     description: テストのときだけ使える API（`test-clock` プロファイルのときだけある。本番にはない）
 
@@ -1030,6 +1032,34 @@ paths:
                 message: 画像が見つかりません
                 errors: {}
 
+  # ===================== お誕生日 =====================
+  /api/me/birthdays:
+    get:
+      tags: [お誕生日]
+      operationId: listBirthdays
+      summary: お誕生日のお知らせ
+      description: |
+        ログイン中のユーザーがフォローしているペットのうち、今日が誕生日のペットを返します（`BirthdayController`・`BirthdayService`）。
+        - 「今日」は日本時間（`Asia/Tokyo`）で決めます。誕生年は見ず、月日だけで比べます。
+        - 誕生日が非公開のペットは返しません。誕生日が未登録のペットも返しません。
+        - 自分のペットは返しません（自分のペットはフォローできないため）。
+        - 並び順はペットの ID の順です。
+      responses:
+        '200':
+          description: 今日が誕生日のペットの一覧（0件なら空の配列）。例は、2027-05-10 にたろうで呼んだ場合です。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BirthdayNotice'
+              example:
+                - petId: 1
+                  name: ポチ
+                  avatarUrl: /api/images/seed-avatar-pochi.svg
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   # ===================== テスト用 =====================
   /api/test/clock:
     put:
@@ -1455,6 +1485,18 @@ components:
           type: boolean
           description: 見ている人が飼い主か
 
+    BirthdayNotice:
+      type: object
+      description: お誕生日のお知らせ 1 件（`BirthdayDtos.BirthdayResponse`）
+      required: [petId, name, avatarUrl]
+      properties:
+        petId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
     PetSummary:
       type: object
       description: 投稿に付けるペットの簡単な情報

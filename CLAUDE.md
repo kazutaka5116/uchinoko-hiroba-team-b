@@ -46,7 +46,7 @@ podman compose up -d             # DB（Linux/CI では docker compose）
 podman compose down -v && rm -rf backend/uploads && podman compose up -d
 ```
 
-- API のテストは Karate（`backend/src/test/resources/karate/`。機能ごとの feature と、`common/` の共通部品）。単体テストはまだない。E2E は `e2e/`（Cucumber + Playwright、`(cd e2e && npm test)`。遅いので `./check.sh` には含めない）。テストを書くときは `docs/test-strategy.md` の方針（層ごとの役割、モックの範囲、不安定なテストへの対応）に従う。
+- API のテストは Karate（`backend/src/test/resources/karate/`。機能ごとの feature と、`common/` の共通部品）。Karate では「今日」を 2027-05-10（日本時間）に固定している（`FixedClockConfig`）。単体テストは JUnit（`backend/src/test/java/`。DB つきは `@DataJpaTest` ＋ `TestcontainersConfig`）。どれも `./mvnw test` で動く。E2E は `e2e/`（Cucumber + Playwright、`(cd e2e && npm test)`。遅いので `./check.sh` には含めない）。テストを書くときは `docs/test-strategy.md` の方針（層ごとの役割、モックの範囲、不安定なテストへの対応）に従う。
 - コンテナエンジンは `scripts/container.sh` が選ぶ（macOS は Podman、それ以外は Docker。`CONTAINER_ENGINE=podman|docker` で明示可）。
 - サンプルアカウント：`hana@example.com` / `taro@example.com` / `yuki@example.com`、パスワードはすべて `password123`（`seed/DataSeeder.java`。DB にユーザーがいないときだけ投入、`app.seed.enabled=false` で無効）。
 
@@ -54,7 +54,7 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 
 ### バックエンド（`backend/src/main/java/jp/uchinoko/hiroba/`）
 
-- 機能ごとのパッケージ（`auth` `user` `pet` `follow` `post` `image` `seed` `clock` `common`）に Entity / Repository / Service / Controller / DTO を置く。DTO は `PetDtos` `PostDtos` のように record をまとめたクラス。
+- 機能ごとのパッケージ（`auth` `user` `pet` `follow` `post` `image` `seed` `birthday` `clock` `common`）に Entity / Repository / Service / Controller / DTO を置く。DTO は `PetDtos` `PostDtos` のように record をまとめたクラス。
 - **認証**：Spring Security のセッション Cookie 方式（`SameSite=Lax`）。CSRF はワークショップ用に意図的に無効。`/api/auth/register`・`/api/auth/login`（POST）と `/api/images/**`（GET）以外の `/api/**` はすべて要ログイン。コントローラーではログインユーザーを `@AuthenticationPrincipal AuthUser me` で受け取り、`me.getId()` を Service に渡す。
 - **権限チェック**：ペットの所有者だけができる操作は `PetService.findOwned(petId, userId)`（内部で `Pet.isOwnedBy`）を使う。投稿の削除なども `post.getPet().isOwnedBy(userId)` で判定する。
 - **エラー**：`common/Errors`（`notFound("ペット")` / `forbidden()` / `badRequest(...)`）で `ResponseStatusException` を投げる。`ApiExceptionHandler` が `{"message": "...", "errors": {field: msg}}` 形式に変換し、フロントはこの `message` をそのまま画面に出す。
