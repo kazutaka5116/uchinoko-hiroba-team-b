@@ -45,6 +45,8 @@ Before(async function (this: HirobaWorld) {
 })
 
 After(async function (this: HirobaWorld, { result }) {
+  // Before の途中で失敗したときは、ページもコンテキストもまだない
+  if (!this.page) return
   if (result?.status === Status.FAILED) {
     this.attach(`失敗したときの URL：${this.page.url()}`)
     this.attach(await this.page.screenshot({ fullPage: true }), 'image/png')

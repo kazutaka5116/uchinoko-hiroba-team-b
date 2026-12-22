@@ -1,15 +1,23 @@
 import { readFileSync } from 'node:fs'
 import pg from 'pg'
 
-/** すべてのテーブル（Flyway の履歴以外）を空にする */
-const TRUNCATE_ALL = `
+/**
+ * すべてのテーブル（Flyway の履歴以外）を空にする。
+ * TRUNCATE は使わない：TRUNCATE は読み取りとも競合するロック（ACCESS EXCLUSIVE）をテーブルごとに順に取るので、
+ * 前のシナリオの API（例：タイムライン）がまだ DB を読んでいると、お互いのロックを待ってデッドロックする。
+ * DELETE のロック（ROW EXCLUSIVE）は読み取りと競合しない。外部キーはすべて ON DELETE CASCADE なので、どの順で消してもよい。
+ * ID の連番は、サンプルデータの SQL（pg_dump）の setval で元に戻る。
+ */
+const DELETE_ALL = `
 DO $$
-DECLARE t text;
+DECLARE t record;
 BEGIN
-  SELECT string_agg(format('%I.%I', schemaname, tablename), ', ') INTO t
-  FROM pg_tables
-  WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history';
-  EXECUTE 'TRUNCATE ' || t || ' RESTART IDENTITY CASCADE';
+  FOR t IN
+    SELECT schemaname, tablename FROM pg_tables
+    WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'
+  LOOP
+    EXECUTE format('DELETE FROM %I.%I', t.schemaname, t.tablename);
+  END LOOP;
 END $$;
 `
 
@@ -35,7 +43,7 @@ export async function resetDb() {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    await client.query(TRUNCATE_ALL)
+    await client.query(DELETE_ALL)
     await client.query(seedSql)
     await client.query('COMMIT')
   } catch (e) {
