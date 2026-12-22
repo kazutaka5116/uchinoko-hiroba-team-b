@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**変更したら `./check.sh` を通す。画面に関わる変更は `cd e2e && npm test` も通す。**
+
 ## 概要
 
 「うちの子ひろば」は、飼い主がペットのアカウントを作って写真を投稿し合うペットSNS（ワークショップ用）。
@@ -24,11 +26,27 @@ podman compose up -d             # DB（Linux/CI では docker compose）
 (cd frontend && npm run typecheck)  # tsc --noEmit
 (cd frontend && npm run build)      # 型チェック + vite build
 
+# 整形・検査・API のテストをまとめて実行（E2E は含まない）
+./check.sh
+
+# 整形（確認だけなら spotless:check / format:check）
+(cd backend && ./mvnw spotless:apply)   # Spotless（palantir-java-format）
+(cd frontend && npm run format)         # Prettier（e2e も同じ）
+
+# 検査
+(cd backend && ./mvnw checkstyle:check) # Checkstyle（ルールは backend/checkstyle.xml）
+(cd frontend && npm run lint)           # ESLint（e2e も同じ）
+
+# テスト
+(cd backend && ./mvnw test)      # Karate の API テスト（DB は Testcontainers。Podman か Docker が必要）
+(cd api-test && npm install && node check-endpoints.mjs)  # コードのエンドポイントが、すべて docs/openapi.yaml に載っているか
+(cd e2e && npm test)             # E2E（Cucumber + Playwright。専用の DB・backend・frontend を起動する）
+
 # データを初期状態に戻す（次回 backend 起動時にサンプルデータが入り直す）
 podman compose down -v && rm -rf backend/uploads && podman compose up -d
 ```
 
-- テストコード・リンターは現状ない（`backend/src/test` も無い）。
+- API のテストは Karate（`backend/src/test/resources/karate/`。機能ごとの feature と、`common/` の共通部品）。単体テストはまだない。E2E は `e2e/`（Cucumber + Playwright、`(cd e2e && npm test)`。遅いので `./check.sh` には含めない）。テストを書くときは `docs/test-strategy.md` の方針（層ごとの役割、モックの範囲、不安定なテストへの対応）に従う。
 - コンテナエンジンは `scripts/container.sh` が選ぶ（macOS は Podman、それ以外は Docker。`CONTAINER_ENGINE=podman|docker` で明示可）。
 - サンプルアカウント：`hana@example.com` / `taro@example.com` / `yuki@example.com`、パスワードはすべて `password123`（`seed/DataSeeder.java`。DB にユーザーがいないときだけ投入、`app.seed.enabled=false` で無効）。
 
@@ -42,7 +60,7 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 - **エラー**：`common/Errors`（`notFound("ペット")` / `forbidden()` / `badRequest(...)`）で `ResponseStatusException` を投げる。`ApiExceptionHandler` が `{"message": "...", "errors": {field: msg}}` 形式に変換し、フロントはこの `message` をそのまま画面に出す。
 - **レスポンス組み立て**：Service の `toResponses(list, viewerId)` が、件数（フォロワー数・投稿数・いいね数・コメント数）を `group by` クエリ＋`common/Counts.toMap` でまとめて取得して N+1 を避ける。`mine` `followedByMe` `likedByMe` などの閲覧者依存のフィールドや、非公開誕生日の秘匿（`birthdayVisibleTo`）もここで行う。新しい一覧 API もこのパターンに合わせる。
 - **トランザクション**：Service はクラスに `@Transactional(readOnly = true)`、更新系メソッドに `@Transactional`。`open-in-view: false` なので、遅延ロードは Service 内で済ませる。
-- **DB スキーマ**：Flyway（`resources/db/migration/`）で管理し、Hibernate は `ddl-auto: validate`。スキーマ変更は既存ファイルを編集せず `V2__...sql` のように新しいマイグレーションを追加し、Entity と一致させる。時刻は `Instant`／`TIMESTAMP WITH TIME ZONE`（JDBC は UTC）。
+- **DB スキーマ**：Flyway（`resources/db/migration/`）で管理し、Hibernate は `ddl-auto: validate`。スキーマ変更は既存ファイルを編集せず `V2__...sql` のように新しいマイグレーションを追加する。時刻は `Instant`／`TIMESTAMP WITH TIME ZONE`（JDBC は UTC）。
 - **画像**：`ImageStorage` がアップロード画像を `app.upload-dir`（`backend/uploads/`）に UUID のキーで保存し、DB にはキーだけを持つ。キーが `seed-` で始まる画像はクラスパスの `seed-images/` から読む。API レスポンスでは `ImageStorage.url(key)` で `/api/images/{key}` に変換する。JPEG/PNG/GIF/WebP、5MB まで。
 - ページングは 0 始まり・1ページ 20 件（`PostService.PAGE_SIZE`）。
 
@@ -57,4 +75,4 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 ## API 仕様書
 
 - API 仕様書は `docs/openapi.yaml`。正はコードで、仕様書はコードから作った読むための資料。
-- API を変えたら、コードから作り直して `npx @redocly/cli lint docs/openapi.yaml` を通す。
+- API を変えたら、仕様書もコードから作り直す。

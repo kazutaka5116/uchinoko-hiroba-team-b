@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  Checkstyle のルール。最小限から始めている。
+  見た目（インデント・改行・import の並び）は Spotless（palantir-java-format）に任せ、ここではバグにつながりやすい書き方だけを調べる。
+  ワイルドカード import（jakarta.persistence.* など）は今のコードで使っているので、禁止していない。
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+
+    <module name="TreeWalker">
+        <!-- import -->
+        <module name="UnusedImports"/>
+        <module name="RedundantImport"/>
+
+        <!-- バグにつながりやすい書き方 -->
+        <module name="EqualsHashCode"/>
+        <module name="StringLiteralEquality"/>
+        <module name="EmptyStatement"/>
+        <module name="EmptyBlock"/>
+        <module name="NeedBraces"/>
+        <module name="MissingSwitchDefault"/>
+        <module name="FallThrough"/>
+        <module name="SimplifyBooleanExpression"/>
+        <module name="SimplifyBooleanReturn"/>
+    </module>
+</module>
