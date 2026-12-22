@@ -2,6 +2,7 @@ package jp.uchinoko.hiroba.follow;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import jp.uchinoko.hiroba.common.Timestamps;
 import jp.uchinoko.hiroba.pet.Pet;
 import jp.uchinoko.hiroba.user.User;
 
@@ -34,7 +35,7 @@ public class Follow {
 
     @PrePersist
     void onCreate() {
-        createdAt = Instant.now();
+        createdAt = Timestamps.now();
     }
 
     public Long getId() {

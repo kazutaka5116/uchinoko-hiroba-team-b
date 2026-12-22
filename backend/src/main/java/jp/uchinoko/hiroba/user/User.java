@@ -2,6 +2,7 @@ package jp.uchinoko.hiroba.user;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import jp.uchinoko.hiroba.common.Timestamps;
 
 /** 飼い主（ログインするユーザー）。 */
 @Entity
@@ -34,7 +35,7 @@ public class User {
 
     @PrePersist
     void onCreate() {
-        createdAt = Instant.now();
+        createdAt = Timestamps.now();
     }
 
     public Long getId() {
