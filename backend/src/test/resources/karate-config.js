@@ -5,6 +5,8 @@ function fn() {
     // シナリオどうしでデータがぶつからないようにするための、短いランダム文字列
     uniq: function () { return java.util.UUID.randomUUID().toString().substring(0, 8); }
   };
+  // 入力チェックのメッセージ（Bean Validation）は Accept-Language で言語が変わるので、日本語に固定する
+  karate.configure('headers', { 'Accept-Language': 'ja' });
   karate.configure('connectTimeout', 5000);
   karate.configure('readTimeout', 10000);
   return config;
