@@ -47,6 +47,23 @@ export async function resetDb() {
   }
 }
 
+/**
+ * シナリオの準備のために、DB へ直接 SQL を流す。
+ * 画面や API では作れない状態（例：作成日時を決めた投稿）を作るときだけ使う。
+ */
+export async function queryDb<R extends pg.QueryResultRow>(sql: string, params: unknown[] = []): Promise<R[]> {
+  if (!pool) throw new Error('connectDb() を先に呼んでください')
+  const result = await pool.query<R>(sql, params)
+  return result.rows
+}
+
+/** ペットの名前から id を調べる（DB から直接。ログインしていなくてよい） */
+export async function petIdInDb(name: string): Promise<number> {
+  const rows = await queryDb<{ id: string }>('SELECT id FROM pets WHERE name = $1', [name])
+  if (rows.length !== 1) throw new Error(`名前が "${name}" のペットが 1 匹に決まりません（${rows.length} 匹）`)
+  return Number(rows[0].id)
+}
+
 export async function closeDb() {
   await pool?.end()
 }
