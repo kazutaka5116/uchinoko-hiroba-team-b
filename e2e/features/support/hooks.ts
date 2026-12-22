@@ -1,5 +1,6 @@
 import { After, AfterAll, Before, BeforeAll, setDefaultTimeout, Status } from '@cucumber/cucumber'
 import { chromium, type Browser } from '@playwright/test'
+import { resetClock } from './clock'
 import { closeDb, connectDb, resetDb } from './db'
 import type { HirobaWorld } from './world'
 
@@ -35,6 +36,7 @@ BeforeAll(async () => {
 
 Before(async function (this: HirobaWorld) {
   await resetDb()
+  await resetClock()
   this.context = await browser.newContext({ locale: 'ja-JP', timezoneId: 'Asia/Tokyo' })
   this.context.setDefaultTimeout(5_000 + slowMo * 2)
   this.page = await this.context.newPage()

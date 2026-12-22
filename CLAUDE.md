@@ -54,7 +54,7 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 
 ### バックエンド（`backend/src/main/java/jp/uchinoko/hiroba/`）
 
-- 機能ごとのパッケージ（`auth` `user` `pet` `follow` `post` `image` `seed` `common`）に Entity / Repository / Service / Controller / DTO を置く。DTO は `PetDtos` `PostDtos` のように record をまとめたクラス。
+- 機能ごとのパッケージ（`auth` `user` `pet` `follow` `post` `image` `seed` `clock` `common`）に Entity / Repository / Service / Controller / DTO を置く。DTO は `PetDtos` `PostDtos` のように record をまとめたクラス。
 - **認証**：Spring Security のセッション Cookie 方式（`SameSite=Lax`）。CSRF はワークショップ用に意図的に無効。`/api/auth/register`・`/api/auth/login`（POST）と `/api/images/**`（GET）以外の `/api/**` はすべて要ログイン。コントローラーではログインユーザーを `@AuthenticationPrincipal AuthUser me` で受け取り、`me.getId()` を Service に渡す。
 - **権限チェック**：ペットの所有者だけができる操作は `PetService.findOwned(petId, userId)`（内部で `Pet.isOwnedBy`）を使う。投稿の削除なども `post.getPet().isOwnedBy(userId)` で判定する。
 - **エラー**：`common/Errors`（`notFound("ペット")` / `forbidden()` / `badRequest(...)`）で `ResponseStatusException` を投げる。`ApiExceptionHandler` が `{"message": "...", "errors": {field: msg}}` 形式に変換し、フロントはこの `message` をそのまま画面に出す。
@@ -63,6 +63,7 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 - **DB スキーマ**：Flyway（`resources/db/migration/`）で管理し、Hibernate は `ddl-auto: validate`。スキーマ変更は既存ファイルを編集せず `V2__...sql` のように新しいマイグレーションを追加する。時刻は `Instant`／`TIMESTAMP WITH TIME ZONE`（JDBC は UTC）。
 - **画像**：`ImageStorage` がアップロード画像を `app.upload-dir`（`backend/uploads/`）に UUID のキーで保存し、DB にはキーだけを持つ。キーが `seed-` で始まる画像はクラスパスの `seed-images/` から読む。API レスポンスでは `ImageStorage.url(key)` で `/api/images/{key}` に変換する。JPEG/PNG/GIF/WebP、5MB まで。
 - ページングは 0 始まり・1ページ 20 件（`PostService.PAGE_SIZE`）。
+- **「今日」**：`clock/ClockConfig` の `Clock` Bean（日本時間）から取る（`docs/adr/0001-switchable-clock.md`）。Entity の作成日時（`Timestamps.now()`）は、まだこの `Clock` を使わない（ADR で未決定）。`test-clock` プロファイル（E2E の `e2e/run.sh` だけが使う）のときは、`PUT /api/test/clock` で日時を固定し、`DELETE` で元に戻せる。E2E はシナリオの前に毎回元に戻す。
 
 ### フロントエンド（`frontend/src/`）
 
