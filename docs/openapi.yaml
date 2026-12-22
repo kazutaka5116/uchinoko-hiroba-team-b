@@ -1044,6 +1044,8 @@ paths:
         - 誕生日が非公開のペットは返しません。誕生日が未登録のペットも返しません。
         - 自分のペットは返しません（自分のペットはフォローできないため）。
         - 並び順はペットの ID の順です。
+        - `celebratePostId` は「お祝いコメントを書く」ボタンの移り先で、そのペットのいちばん新しい投稿の ID です（作成日時が同じなら ID の大きいほう）。
+          投稿が 1 件もないペットと、メモリアルのペットは `null` です。
       responses:
         '200':
           description: 今日が誕生日のペットの一覧（0件なら空の配列）。例は、2027-05-10 にたろうで呼んだ場合です。
@@ -1057,6 +1059,7 @@ paths:
                 - petId: 1
                   name: ポチ
                   avatarUrl: /api/images/seed-avatar-pochi.svg
+                  celebratePostId: 2
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -1488,7 +1491,7 @@ components:
     BirthdayNotice:
       type: object
       description: お誕生日のお知らせ 1 件（`BirthdayDtos.BirthdayResponse`）
-      required: [petId, name, avatarUrl]
+      required: [petId, name, avatarUrl, celebratePostId]
       properties:
         petId:
           type: integer
@@ -1497,6 +1500,10 @@ components:
           type: string
         avatarUrl:
           type: [string, 'null']
+        celebratePostId:
+          type: [integer, 'null']
+          format: int64
+          description: 「お祝いコメントを書く」ボタンの移り先の投稿の ID。投稿が 1 件もないペットと、メモリアルのペットは null
     PetSummary:
       type: object
       description: 投稿に付けるペットの簡単な情報

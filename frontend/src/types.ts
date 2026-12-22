@@ -70,6 +70,8 @@ export interface BirthdayNotice {
   petId: number
   name: string
   avatarUrl: string | null
+  /** 「お祝いコメントを書く」ボタンの移り先の投稿。ボタンを出さない子は null */
+  celebratePostId: number | null
 }
 
 export interface PetInput {
