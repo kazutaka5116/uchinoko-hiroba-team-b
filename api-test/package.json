@@ -1,0 +1,12 @@
+{
+  "name": "uchinoko-hiroba-api-test",
+  "private": true,
+  "type": "module",
+  "description": "コードのエンドポイントが、すべて docs/openapi.yaml に載っているかを確かめるスクリプト",
+  "scripts": {
+    "check:endpoints": "node check-endpoints.mjs"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  }
+}
