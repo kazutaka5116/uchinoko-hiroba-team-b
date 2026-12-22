@@ -61,9 +61,10 @@ echo "==> DB を起動します（:${DB_PORT}、${ENGINE}）"
 "$ENGINE" compose up -d --wait db
 
 echo "==> バックエンドを起動します（:${BACKEND_PORT}、ログ：e2e/.tmp/backend.log）"
+# test-clock プロファイル：「今日」をテストから API で切り替えられるようにする（docs/adr/0001-switchable-clock.md）
 (
   cd "$ROOT_DIR/backend"
-  exec ./mvnw -q spring-boot:run -Dspring-boot.run.arguments="--server.port=$BACKEND_PORT --spring.datasource.url=jdbc:postgresql://localhost:$DB_PORT/hiroba --app.upload-dir=$TMP_DIR/uploads"
+  exec ./mvnw -q spring-boot:run -Dspring-boot.run.arguments="--server.port=$BACKEND_PORT --spring.profiles.active=test-clock --spring.datasource.url=jdbc:postgresql://localhost:$DB_PORT/hiroba --app.upload-dir=$TMP_DIR/uploads"
 ) >"$TMP_DIR/backend.log" 2>&1 &
 backend_pid=$!
 

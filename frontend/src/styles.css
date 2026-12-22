@@ -103,6 +103,9 @@ legend { font-size: 0.9rem; padding: 0 4px; }
 
 /* タイムライン */
 .feed { display: flex; flex-direction: column; gap: 16px; }
+.birthday-notices ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.birthday-notices li { display: flex; align-items: center; gap: 8px; }
+.birthday-notices li::before { content: '🎂'; }
 .composer { display: flex; flex-direction: column; gap: 10px; }
 .composer-row { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
 .composer-row label:not(.file-label) { display: flex; flex-direction: column; font-size: 0.85rem; gap: 4px; }

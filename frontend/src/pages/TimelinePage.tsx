@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api, PAGE_SIZE } from '../api'
+import { BirthdayNotices } from '../components/BirthdayNotices'
 import { PostCard } from '../components/PostCard'
 import { PostComposer } from '../components/PostComposer'
 import type { Post } from '../types'
@@ -27,6 +28,7 @@ export function TimelinePage() {
 
   return (
     <div className="feed">
+      <BirthdayNotices />
       <PostComposer onPosted={(post) => setPosts((prev) => [post, ...(prev ?? [])])} />
       {posts === null && <p className="center muted">読み込み中…</p>}
       {posts?.length === 0 && (

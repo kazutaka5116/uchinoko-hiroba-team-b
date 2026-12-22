@@ -5,4 +5,6 @@ export default {
   format: ['progress-bar', 'html:reports/cucumber-report.html'],
   formatOptions: { snippetInterface: 'async-await' },
   language: 'ja',
+  // 受け入れ条件を先に書いたシナリオ（ステップ定義・実装がまだのもの）は動かさない。実装したら @未実装 を外す
+  tags: 'not @未実装',
 }

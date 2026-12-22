@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.intuit.karate.Results;
 import com.intuit.karate.Runner;
+import jp.uchinoko.hiroba.FixedClockConfig;
 import jp.uchinoko.hiroba.TestcontainersConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,13 +18,14 @@ import org.springframework.test.context.ActiveProfiles;
  * アプリを実際の HTTP サーバーとしてランダムなポートで起動し（DB は Testcontainers の PostgreSQL）、
  * {@code src/test/resources/karate/} の feature を実行する。
  * シナリオごとにユニークなメールアドレス・ペット名を使うので、DB は空にせず、シナリオを並列に実行する。
+ * 「今日」は {@link FixedClockConfig} で 2027-05-10（日本時間）に固定している。
  * <p>
  * 結果は {@code target/karate-reports/karate-summary.html} に出る。
  * タグで絞り込むときは {@code ./mvnw test -Dtest=KarateApiTest -Dkarate.options="--tags @auth"}。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@Import({TestcontainersConfig.class, FixedClockConfig.class})
 class KarateApiTest {
 
     @LocalServerPort

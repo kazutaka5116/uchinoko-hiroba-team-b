@@ -46,7 +46,7 @@ podman compose up -d             # DB（Linux/CI では docker compose）
 podman compose down -v && rm -rf backend/uploads && podman compose up -d
 ```
 
-- API のテストは Karate（`backend/src/test/resources/karate/`。機能ごとの feature と、`common/` の共通部品）。単体テストはまだない。E2E は `e2e/`（Cucumber + Playwright、`(cd e2e && npm test)`。遅いので `./check.sh` には含めない）。テストを書くときは `docs/test-strategy.md` の方針（層ごとの役割、モックの範囲、不安定なテストへの対応）に従う。
+- API のテストは Karate（`backend/src/test/resources/karate/`。機能ごとの feature と、`common/` の共通部品）。Karate では「今日」を 2027-05-10（日本時間）に固定している（`FixedClockConfig`）。単体テストは JUnit（`backend/src/test/java/`。DB つきは `@DataJpaTest` ＋ `TestcontainersConfig`）。どれも `./mvnw test` で動く。E2E は `e2e/`（Cucumber + Playwright、`(cd e2e && npm test)`。遅いので `./check.sh` には含めない）。テストを書くときは `docs/test-strategy.md` の方針（層ごとの役割、モックの範囲、不安定なテストへの対応）に従う。
 - コンテナエンジンは `scripts/container.sh` が選ぶ（macOS は Podman、それ以外は Docker。`CONTAINER_ENGINE=podman|docker` で明示可）。
 - サンプルアカウント：`hana@example.com` / `taro@example.com` / `yuki@example.com`、パスワードはすべて `password123`（`seed/DataSeeder.java`。DB にユーザーがいないときだけ投入、`app.seed.enabled=false` で無効）。
 
@@ -54,7 +54,7 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 
 ### バックエンド（`backend/src/main/java/jp/uchinoko/hiroba/`）
 
-- 機能ごとのパッケージ（`auth` `user` `pet` `follow` `post` `image` `seed` `common`）に Entity / Repository / Service / Controller / DTO を置く。DTO は `PetDtos` `PostDtos` のように record をまとめたクラス。
+- 機能ごとのパッケージ（`auth` `user` `pet` `follow` `post` `image` `seed` `birthday` `clock` `common`）に Entity / Repository / Service / Controller / DTO を置く。DTO は `PetDtos` `PostDtos` のように record をまとめたクラス。
 - **認証**：Spring Security のセッション Cookie 方式（`SameSite=Lax`）。CSRF はワークショップ用に意図的に無効。`/api/auth/register`・`/api/auth/login`（POST）と `/api/images/**`（GET）以外の `/api/**` はすべて要ログイン。コントローラーではログインユーザーを `@AuthenticationPrincipal AuthUser me` で受け取り、`me.getId()` を Service に渡す。
 - **権限チェック**：ペットの所有者だけができる操作は `PetService.findOwned(petId, userId)`（内部で `Pet.isOwnedBy`）を使う。投稿の削除なども `post.getPet().isOwnedBy(userId)` で判定する。
 - **エラー**：`common/Errors`（`notFound("ペット")` / `forbidden()` / `badRequest(...)`）で `ResponseStatusException` を投げる。`ApiExceptionHandler` が `{"message": "...", "errors": {field: msg}}` 形式に変換し、フロントはこの `message` をそのまま画面に出す。
@@ -63,6 +63,7 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 - **DB スキーマ**：Flyway（`resources/db/migration/`）で管理し、Hibernate は `ddl-auto: validate`。スキーマ変更は既存ファイルを編集せず `V2__...sql` のように新しいマイグレーションを追加する。時刻は `Instant`／`TIMESTAMP WITH TIME ZONE`（JDBC は UTC）。
 - **画像**：`ImageStorage` がアップロード画像を `app.upload-dir`（`backend/uploads/`）に UUID のキーで保存し、DB にはキーだけを持つ。キーが `seed-` で始まる画像はクラスパスの `seed-images/` から読む。API レスポンスでは `ImageStorage.url(key)` で `/api/images/{key}` に変換する。JPEG/PNG/GIF/WebP、5MB まで。
 - ページングは 0 始まり・1ページ 20 件（`PostService.PAGE_SIZE`）。
+- **「今日」**：`clock/ClockConfig` の `Clock` Bean（日本時間）から取る（`docs/adr/0001-switchable-clock.md`）。Entity の作成日時（`Timestamps.now()`）は、まだこの `Clock` を使わない（ADR で未決定）。`test-clock` プロファイル（E2E の `e2e/run.sh` だけが使う）のときは、`PUT /api/test/clock` で日時を固定し、`DELETE` で元に戻せる。E2E はシナリオの前に毎回元に戻す。
 
 ### フロントエンド（`frontend/src/`）
 
@@ -71,6 +72,12 @@ podman compose down -v && rm -rf backend/uploads && podman compose up -d
 - `auth.tsx`：`AuthProvider` / `useAuth`。起動時に `/api/auth/me` でログイン状態を確認する。
 - `App.tsx`：ルーティング。ログイン必須の画面は `RequireLogin` の下に置く（未ログインなら `/login` へ）。
 - 開発時は Vite が `/api` をバックエンドへプロキシするので、ブラウザからは同一オリジンに見える（転送先は環境変数 `API_URL` で変更可）。
+
+## 要望・設計判断・受け入れテスト
+
+- `docs/stories/`：機能ごとのストーリー（`<機能>.md`）。ユーザーストーリー、受け入れ条件（AC 番号つき）、スライス、決まっていないことを書く。企画担当への質問と答えは `<機能>-qa.md`。答えにないルールは足さず、「提案」に分けて書く。
+- `docs/adr/`：あとから理由が分からなくなりそうな設計の判断の記録（`NNNN-短い名前.md`。状況・決定・検討したほかの選択肢・結果・ステータス）。判断を決めたら書き、実装はそれに従う。
+- `e2e/features/`：受け入れ条件を日本語の Gherkin で書いた feature。受け入れ条件ごとに `ルール: ACn ...` を置く。まだ実装していないシナリオには `@未実装` とスライスのタグ（`@slice1` など）を付ける。`e2e/cucumber.js` の `tags: 'not @未実装'` で、これらは動かない（コマンドの `--tags` を足しても AND になるので動かない）。スライスを実装したら、そのシナリオから `@未実装` を外す。
 
 ## API 仕様書
 

@@ -1,4 +1,4 @@
-import type { Comment, Me, Pet, PetInput, Post } from './types'
+import type { BirthdayNotice, Comment, Me, Pet, PetInput, Post } from './types'
 
 /** API がエラーを返したときの例外。message はそのまま画面に出せる日本語。 */
 export class ApiError extends Error {
@@ -73,6 +73,9 @@ export const api = {
     request<Comment>(`/api/posts/${postId}/comments`, { method: 'POST', body: json({ body }) }),
   deleteComment: (postId: number, commentId: number) =>
     request<void>(`/api/posts/${postId}/comments/${commentId}`, { method: 'DELETE' }),
+
+  // お誕生日のお知らせ
+  birthdays: () => request<BirthdayNotice[]>('/api/me/birthdays'),
 }
 
 /** 1ページあたりの件数（バックエンドと合わせる） */

@@ -9,7 +9,7 @@ info:
     ## 認証
     - セッション Cookie（`JSESSIONID`、`HttpOnly`、`SameSite=Lax`）で認証します。
     - `POST /api/auth/register` または `POST /api/auth/login` に成功すると、Cookie が発行されます。以降のリクエストでは、その Cookie を送ります。
-    - ログインが不要な API は、登録・ログイン・ログアウト・画像の取得だけです。それ以外の `/api/**` はすべてログインが必要です。
+    - ログインが不要な API は、登録・ログイン・ログアウト・画像の取得だけです。それ以外の `/api/**` はすべてログインが必要です（テスト用の時計の API は例外。下の「テスト用」を参照）。
     - ログインしていない状態でログイン必須の API を呼ぶと、**本文なしの 401** が返ります。
     - CSRF トークンは使いません（ワークショップ用に構成を簡単にするため）。
     - セッションはサーバーのメモリに保存します。バックエンドを再起動すると、全員がログアウトされます。
@@ -53,6 +53,10 @@ tags:
     description: 投稿へのコメント
   - name: 画像
     description: アップロードされた画像の配信
+  - name: お誕生日
+    description: お誕生日のお知らせ
+  - name: テスト用
+    description: テストのときだけ使える API（`test-clock` プロファイルのときだけある。本番にはない）
 
 security:
   - sessionCookie: []
@@ -1028,6 +1032,95 @@ paths:
                 message: 画像が見つかりません
                 errors: {}
 
+  # ===================== お誕生日 =====================
+  /api/me/birthdays:
+    get:
+      tags: [お誕生日]
+      operationId: listBirthdays
+      summary: お誕生日のお知らせ
+      description: |
+        ログイン中のユーザーがフォローしているペットのうち、今日が誕生日のペットを返します（`BirthdayController`・`BirthdayService`）。
+        - 「今日」は日本時間（`Asia/Tokyo`）で決めます。誕生年は見ず、月日だけで比べます。
+        - 誕生日が非公開のペットは返しません。誕生日が未登録のペットも返しません。
+        - 自分のペットは返しません（自分のペットはフォローできないため）。
+        - 並び順はペットの ID の順です。
+        - `celebratePostId` は「お祝いコメントを書く」ボタンの移り先で、そのペットのいちばん新しい投稿の ID です（作成日時が同じなら ID の大きいほう）。
+          投稿が 1 件もないペットと、メモリアルのペットは `null` です。
+      responses:
+        '200':
+          description: 今日が誕生日のペットの一覧（0件なら空の配列）。例は、2027-05-10 にたろうで呼んだ場合です。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BirthdayNotice'
+              example:
+                - petId: 1
+                  name: ポチ
+                  avatarUrl: /api/images/seed-avatar-pochi.svg
+                  celebratePostId: 2
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ===================== テスト用 =====================
+  /api/test/clock:
+    put:
+      tags: [テスト用]
+      operationId: fixTestClock
+      summary: 「今日」と現在時刻を固定する（テスト用）
+      description: |
+        バックエンドを `test-clock` プロファイルで起動したときだけあります（`e2e/run.sh`）。本番にはありません（`docs/adr/0001-switchable-clock.md`）。
+        - プロファイルがないときは、ほかの存在しないパスと同じく 404（ログインしていない場合は 401）になります。
+        - ログインは不要です。シナリオの最初、ログインする前に日付を決めるためです。
+        - 固定した日時は、`DELETE` で元に戻すまで進みません。バックエンド全体で 1 つなので、テストの前に毎回元に戻します。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [now]
+              properties:
+                now:
+                  type: string
+                  format: date-time
+                  description: 固定する日時。時差を付けて書く。
+            example:
+              now: '2027-05-10T12:00:00+09:00'
+      responses:
+        '204':
+          description: 固定した（本文なし）。
+        '400':
+          description: |
+            - `now` がない（`ErrorResponse`）
+            - `now` が日時として読めない、または JSON が壊れている（`SpringError`）
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: '#/components/schemas/SpringError'
+              example:
+                message: 入力内容を確認してください
+                errors:
+                  now: null は許可されていません
+        '404':
+          description: バックエンドが `test-clock` プロファイルで動いていない（本番を含む）。ログインしていない場合は 401。
+    delete:
+      tags: [テスト用]
+      operationId: resetTestClock
+      summary: 固定をやめ、本当の現在時刻に戻す（テスト用）
+      description: |
+        `test-clock` プロファイルのときだけあります。固定していなくても 204 を返します。ログインは不要です。
+      security: []
+      responses:
+        '204':
+          description: 元に戻した（本文なし）。
+        '404':
+          description: バックエンドが `test-clock` プロファイルで動いていない（本番を含む）。ログインしていない場合は 401。
+
 components:
   securitySchemes:
     sessionCookie:
@@ -1395,6 +1488,22 @@ components:
           type: boolean
           description: 見ている人が飼い主か
 
+    BirthdayNotice:
+      type: object
+      description: お誕生日のお知らせ 1 件（`BirthdayDtos.BirthdayResponse`）
+      required: [petId, name, avatarUrl, celebratePostId]
+      properties:
+        petId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        celebratePostId:
+          type: [integer, 'null']
+          format: int64
+          description: 「お祝いコメントを書く」ボタンの移り先の投稿の ID。投稿が 1 件もないペットと、メモリアルのペットは null
     PetSummary:
       type: object
       description: 投稿に付けるペットの簡単な情報

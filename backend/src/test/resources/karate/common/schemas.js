@@ -18,6 +18,7 @@ function fn() {
       id: '#number', pet: petSummary, caption: '##string', imageUrl: '#regex /api/images/.+', createdAt: dateTime,
       likeCount: '#number', likedByMe: '#boolean', commentCount: '#number', mine: '#boolean'
     },
+    birthdayNotice: { petId: '#number', name: '#string', avatarUrl: '##string', celebratePostId: '##number' },
     comment: { id: '#number', user: user, body: '#string', createdAt: dateTime, mine: '#boolean' },
     // アップロードした PNG の URL（キーは UUID ＋拡張子）
     uploadedPngUrl: '#regex /api/images/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.png',
