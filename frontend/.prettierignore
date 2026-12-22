@@ -1,0 +1,4 @@
+dist/
+package-lock.json
+# CSS は1つのルールを1行に書いている。Prettier はこの書き方を保てず、すべて複数行に広げてしまうので対象外にする
+src/styles.css

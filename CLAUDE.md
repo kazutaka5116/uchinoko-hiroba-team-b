@@ -24,15 +24,27 @@ podman compose up -d             # DB（Linux/CI では docker compose）
 (cd frontend && npm run typecheck)  # tsc --noEmit
 (cd frontend && npm run build)      # 型チェック + vite build
 
+# 整形・検査・API のテストをまとめて実行（E2E は含まない）
+./check.sh
+
+# 整形（確認だけなら spotless:check / format:check）
+(cd backend && ./mvnw spotless:apply)   # Spotless（palantir-java-format）
+(cd frontend && npm run format)         # Prettier（e2e も同じ）
+
+# 検査
+(cd backend && ./mvnw checkstyle:check) # Checkstyle（ルールは backend/checkstyle.xml）
+(cd frontend && npm run lint)           # ESLint（e2e も同じ）
+
 # テスト
 (cd backend && ./mvnw test)      # Karate の API テスト（DB は Testcontainers。Podman か Docker が必要）
 (cd api-test && npm install && node check-endpoints.mjs)  # コードのエンドポイントが、すべて docs/openapi.yaml に載っているか
+(cd e2e && npm test)             # E2E（Cucumber + Playwright。専用の DB・backend・frontend を起動する）
 
 # データを初期状態に戻す（次回 backend 起動時にサンプルデータが入り直す）
 podman compose down -v && rm -rf backend/uploads && podman compose up -d
 ```
 
-- テストは Karate の API テストだけ（`backend/src/test/resources/karate/`。機能ごとの feature と、`common/` の共通部品）。単体テスト・E2E・リンターはまだない。テストを書くときは `docs/test-strategy.md` の方針（層ごとの役割、モックの範囲、不安定なテストへの対応）に従う。
+- API のテストは Karate（`backend/src/test/resources/karate/`。機能ごとの feature と、`common/` の共通部品）。単体テストはまだない。E2E は `e2e/`（Cucumber + Playwright、`(cd e2e && npm test)`。遅いので `./check.sh` には含めない）。テストを書くときは `docs/test-strategy.md` の方針（層ごとの役割、モックの範囲、不安定なテストへの対応）に従う。
 - コンテナエンジンは `scripts/container.sh` が選ぶ（macOS は Podman、それ以外は Docker。`CONTAINER_ENGINE=podman|docker` で明示可）。
 - サンプルアカウント：`hana@example.com` / `taro@example.com` / `yuki@example.com`、パスワードはすべて `password123`（`seed/DataSeeder.java`。DB にユーザーがいないときだけ投入、`app.seed.enabled=false` で無効）。
 
